@@ -33,6 +33,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.20.3',
+    date: '2026-12-07',
+    title: 'A livelier front page',
+    highlights: [
+      {
+        icon: 'layout',
+        title: 'Watch Fico in action',
+        body: 'The laptop, tablet and phone on the front page now act out a real visit: they scroll, tap and open pages on their own, in light or dark to match your theme. On a phone, or with reduced motion turned on, they stay still.',
+      },
+    ],
+  },
+  {
     version: '2.20.2',
     date: '2026-11-25',
     title: 'Clearer earnings',
