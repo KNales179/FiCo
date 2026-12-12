@@ -2,7 +2,6 @@
 import { chromium } from 'playwright-core'
 import { MongoClient } from 'mongodb'
 import { readFileSync } from 'node:fs'
-import { makeInviteCode } from './inviteCodes.mjs'
 
 const APP_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const PASSWORD = 'Testing-pass-123'
@@ -36,9 +35,9 @@ const closePopups = async (page) => {
   }
 }
 let MONGO_URI = ''
-const register = async (page, base, code) => {
+const register = async (page, base) => {
   const u = 'r' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10)
-  await page.goto(base + 'register?code=' + (code ?? (await makeInviteCode(MONGO_URI))))
+  await page.goto(base + 'register')
   await page.fill('#username', u)
   await page.fill('#email', `${u}@example.com`)
   await page.fill('#password', PASSWORD)
@@ -202,6 +201,39 @@ export const runRoleScenarios = async (base, mongoUri) => {
     check('re-sending an existing default category is a quiet duplicate', reseed === 'duplicate' && conflictsAfter === conflictsBefore, JSON.stringify({ reseed, conflictsBefore, conflictsAfter }))
     check('…and never overwrites it', kept?.payload?.name === aCategory?.payload?.name)
 
+    // Someone else's Private record can't be changed or deleted, even by a
+    // Finance admin who somehow learns its id; and a new record can't claim
+    // to be made by another member.
+    const ownerIdStr = String((await db.collection('users').findOne({ username: owner }))._id)
+    const otherIdStr = String((await db.collection('users').findOne({ username: other }))._id)
+    const secretId = 'e2e-secret-' + Date.now()
+    await db.collection('syncrecords').insertOne({
+      spaceId, entityType: 'category', clientId: secretId, version: 1, updatedBy: ownerIdStr, deletedAt: null,
+      payload: { ...aCategory.payload, id: secretId, name: 'Owner secret', visibility: 'PRIVATE', createdBy: ownerIdStr },
+      fieldUpdatedAt: {}, createdAt: new Date(), updatedAt: new Date(),
+    })
+    const tamper = await B.page.evaluate(async ({ spaceId, record, ownerId }) => {
+      const push = (operation, payload, entityId = record.id) =>
+        fetch(`http://localhost:5099/api/spaces/${spaceId}/sync/push`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ events: [{ id: 'e2e-' + operation + '-' + Math.random(), entityType: 'category', entityId, operation, payload, clientVersion: 2 }] }),
+        }).then(async (r) => (await r.json()).results?.[0]?.status)
+      const forgedId = 'e2e-forged-' + Date.now()
+      return {
+        update: await push('UPDATE', { ...record, name: 'Hacked', updatedAt: new Date(Date.now() + 60000).toISOString() }),
+        remove: await push('DELETE', { id: record.id }),
+        forgedId,
+        forge: await push('CREATE', { ...record, id: forgedId, name: 'Not mine', visibility: 'SPACE', createdBy: ownerId }, forgedId),
+      }
+    }, { spaceId: String(spaceId), record: { ...aCategory.payload, id: secretId, visibility: 'PRIVATE', createdBy: ownerIdStr }, ownerId: ownerIdStr })
+    const secret = await db.collection('syncrecords').findOne({ spaceId, clientId: secretId })
+    check('another member can’t change someone’s Private record', tamper.update === 'rejected' && secret.payload.name === 'Owner secret', JSON.stringify(tamper))
+    check('…or delete it', tamper.remove === 'rejected' && !secret.deletedAt, JSON.stringify(tamper))
+    const forgedRec = await db.collection('syncrecords').findOne({ spaceId, clientId: tamper.forgedId })
+    check('a new record can’t claim another member made it', tamper.forge === 'applied' && forgedRec?.payload?.createdBy === otherIdStr, JSON.stringify({ tamper, by: forgedRec?.payload?.createdBy }))
+
     // Profile tags.
     await A.page.goto(base + 'account')
     await A.page.waitForTimeout(2000)
@@ -247,12 +279,17 @@ export const runRoleScenarios = async (base, mongoUri) => {
     await A.page.locator('a[href^="/admin/users/"]', { hasText: other }).click()
     await A.page.waitForTimeout(2000)
     await closePopups(A.page)
-    // They joined with an invite code, so they're a Beta tester already.
-    const beta = A.page.getByRole('switch', { name: 'Beta tester' })
-    check('joining with a code already gave Beta tester', (await beta.getAttribute('aria-checked')) === 'true')
-    await beta.click()
+    // Everyone who signs up now is in the open beta.
+    const open = A.page.getByRole('switch', { name: 'Open beta' })
+    check('signing up gave the Open beta badge', (await open.getAttribute('aria-checked')) === 'true')
+    await open.click()
     await A.page.waitForTimeout(1500)
-    check('an admin can take Beta tester off', (await beta.getAttribute('aria-checked')) === 'false')
+    check('an admin can take Open beta off', (await open.getAttribute('aria-checked')) === 'false')
+    await open.click()
+    await A.page.waitForTimeout(1500)
+    // Beta tester (the invite-only beta) isn't given on sign-up any more.
+    const beta = A.page.getByRole('switch', { name: 'Beta tester' })
+    check('new accounts don’t get Beta tester', (await beta.getAttribute('aria-checked')) === 'false')
     await beta.click()
     await A.page.waitForTimeout(1500)
     check('an admin can give Beta tester', (await beta.getAttribute('aria-checked')) === 'true')
@@ -338,75 +375,58 @@ export const runRoleScenarios = async (base, mongoUri) => {
     check('…until it is edited', await C.page.locator('#password.field-wrong').count() === 0)
     await C.page.goto(base + 'register')
     await C.page.waitForTimeout(1000)
-    check('the sign-up page says it’s invite-only', (await C.page.getByText('Sign-up is invite-only for now').count()) === 1)
-    check('it says how to get a beta tester code', (await C.page.locator('a[href^="mailto:ibelldev179@gmail.com"]').count()) === 1)
-    await C.page.fill('#username', 'nocode' + Date.now().toString().slice(-6))
-    await C.page.fill('#email', `nocode${Date.now()}@example.com`)
-    await C.page.fill('#password', PASSWORD)
-    await C.page.fill('#confirmPassword', PASSWORD)
-    await C.page.check('#terms')
-    await C.page.click('button[type=submit]')
-    await C.page.waitForTimeout(800)
-    check('no code: asked for one, no account', C.page.url().includes('/register') && (await C.page.getByText('Enter your invite code').count()) > 0)
-    const api = await C.page.evaluate(async (pw) => {
-      const post = (body) =>
-        fetch('http://localhost:5099/api/auth/register', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: 'sneaky' + Date.now().toString().slice(-6), email: `sneaky${Date.now()}@example.com`, password: pw, termsAccepted: true, ...body }),
-        }).then(async (r) => ({ status: r.status, code: (await r.json()).code }))
-      return { none: await post({}), bogus: await post({ inviteCode: 'FICO-AAAA-BBBB' }) }
-    }, PASSWORD)
-    check('the server refuses a sign-up with no code', api.none.status === 400, JSON.stringify(api))
-    check('the server refuses a made-up code', api.bogus.status === 403 && api.bogus.code === 'INVITE_REQUIRED', JSON.stringify(api))
+    check('the sign-up page says it’s an open beta', (await C.page.getByText('Fico is in open beta').count()) === 1)
+    check('there’s no invite code field any more', (await C.page.locator('#inviteCode').count()) === 0)
 
-    // A code over an hour old no longer works.
-    const stale = await makeInviteCode(MONGO_URI, 'e2e expired', true)
-    await C.page.goto(base + 'register?code=' + stale)
-    await C.page.fill('#username', 'late' + Date.now().toString().slice(-6))
-    await C.page.fill('#email', `late${Date.now()}@example.com`)
-    await C.page.fill('#password', PASSWORD)
-    await C.page.fill('#confirmPassword', PASSWORD)
-    await C.page.check('#terms')
-    await C.page.click('button[type=submit]')
-    await C.page.waitForTimeout(3000)
-    check('an expired code is refused, and says so', C.page.url().includes('/register') && (await C.page.getByText(/has expired/).count()) > 0)
-
-    // A Fico admin makes a code on Admin → Invite codes …
-    await A.page.goto(base + 'admin')
-    await A.page.waitForTimeout(1500)
-    await closePopups(A.page)
-    await A.page.getByRole('link', { name: 'Invite codes' }).click()
-    await A.page.waitForTimeout(1500)
-    await A.page.fill('input[placeholder^="e.g. Ate Liza"]', 'e2e friend')
-    await A.page.getByRole('button', { name: 'Make code' }).click()
-    await A.page.waitForTimeout(1500)
-    const made = (await A.page.locator('code').first().innerText()).trim()
-    check('an admin can make an invite code', /^FICO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(made), made)
-
-    // … someone signs up with it (typed, lower-case and without dashes) …
-    const friend = await register(C.page, base, made.toLowerCase().replace(/-/g, ''))
+    // Anyone can sign up, and gets the Open beta badge (not Beta tester).
+    const friend = await register(C.page, base)
     await C.page.goto(base + 'account')
     await C.page.waitForTimeout(2000)
     await closePopups(C.page)
-    check('signing up with a code gives the Beta tester badge', (await C.page.getByText('Beta tester').count()) > 0)
+    check('signing up gives the Open beta badge', (await C.page.getByText('Open beta').count()) > 0)
+    const friendDoc = await mongo.db().collection('users').findOne({ username: friend })
+    check('…and not Beta tester', !friendDoc.badges.includes('BETA_TESTER') && friendDoc.badges.includes('OPEN_BETA'), JSON.stringify(friendDoc.badges))
 
-    // … and the code is spent.
-    const reuse = await C.page.evaluate(async ({ code, pw }) => {
-      const r = await fetch('http://localhost:5099/api/auth/register', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'again' + Date.now().toString().slice(-6), email: `again${Date.now()}@example.com`, password: pw, termsAccepted: true, inviteCode: code }),
-      })
-      return r.status
-    }, { code: made, pw: PASSWORD })
-    check('a used code can’t be used again', reuse === 403, String(reuse))
-    await A.page.reload()
-    await A.page.waitForTimeout(1500)
-    await A.page.getByRole('tab', { name: /^Used/ }).click()
-    check('the admin sees who used the code', (await A.page.getByRole('link', { name: '@' + friend }).count()) === 1)
+    console.log('\n9b. Security')
+    // Guessing a password: after 5 wrong ones the account is paused, even
+    // for the right password, from any device.
+    const E = await device(browser)
+    await E.page.goto(base + 'login')
+    const tries = await E.page.evaluate(async ({ u, pw }) => {
+      const login = (password) =>
+        fetch('http://localhost:5099/api/auth/login', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: u, password }),
+        }).then(async (r) => ({ status: r.status, code: (await r.json()).code }))
+      const wrong = []
+      for (let i = 0; i < 5; i++) wrong.push((await login('wrong-' + i)).status)
+      return { wrong, right: await login(pw) }
+    }, { u: friend, pw: PASSWORD })
+    check('wrong passwords are refused', tries.wrong.every((s) => s === 401), JSON.stringify(tries))
+    check('after 5 wrong tries even the right password is paused', tries.right.status === 429 && tries.right.code === 'LOGIN_LOCKED', JSON.stringify(tries))
+    const locked = await mongo.db().collection('users').findOne({ username: friend })
+    check('the account knows until when', locked.loginLockedUntil && new Date(locked.loginLockedUntil) > new Date())
+    check('its owner is told', (await mongo.db().collection('notifications').countDocuments({ userId: locked._id, title: /tried to sign in/ })) === 1)
+    await mongo.db().collection('users').updateOne({ _id: locked._id }, { $set: { loginLockedUntil: null, loginFailures: 0 } })
+    await E.ctx.close()
+
+    // A request from another website, carrying a signed-in cookie, is refused.
+    const cookie = (await C.ctx.cookies()).find((c) => c.name === 'fico_session')
+    const forged = await fetch('http://localhost:5099/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Cookie: `fico_session=${cookie?.value}` },
+      body: JSON.stringify({ displayName: 'hacked' }),
+    })
+    check('a forged request from another site is refused', forged.status === 403, String(forged.status))
+    // Mongo operators sent in place of a value are stripped, not obeyed.
+    const sneaky = await fetch('http://localhost:5099/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: { $ne: null }, password: { $ne: null } }),
+    })
+    check('a "match anything" sign-in is refused', sneaky.status === 400, String(sneaky.status))
 
     console.log('\n10. Deleting an account')
     // Owning a shared Finance others still use: hand it over first.

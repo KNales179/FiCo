@@ -3,11 +3,11 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { listAppeals } from '../../services/appealService'
 import SectionTabs from '../SectionTabs'
-import { IconMessage, IconShield, IconTicket, IconUsers } from '../icons'
+import { IconMessage, IconShield, IconUsers } from '../icons'
 
 /**
  * Every Admin page sits under one bar of sections, so each part (users,
- * invite codes, appeals, reports) is one tap away instead of buried in a
+ * appeals, reports) is one tap away instead of buried in a
  * single long page.
  */
 const AdminLayout = () => {
@@ -34,7 +34,6 @@ const AdminLayout = () => {
         tabs={[
           // A user's profile lights up Users; one appeal lights up Appeals.
           { to: '/admin', label: 'Users', icon: IconUsers, active: pathname === '/admin' || pathname.startsWith('/admin/users') },
-          { to: '/admin/invites', label: 'Invite codes', icon: IconTicket, active: pathname.startsWith('/admin/invites') },
           {
             to: '/admin/appeals',
             label: 'Appeals',

@@ -11,8 +11,6 @@ type Props = {
   onTwoFactor?: (pendingToken: string) => void
   onError: (message: string) => void
   onBusyChange?: (busy: boolean) => void
-  /** Sign-up page: the invite code typed above, needed to create a new account. */
-  inviteCode?: string
 }
 
 /**
@@ -21,7 +19,7 @@ type Props = {
  * A new Google user gets an account straight away — the line under the
  * button is their agreement to the Terms, same as the sign-up checkbox.
  */
-const GoogleButton = ({ mode, onTwoFactor, onError, onBusyChange, inviteCode }: Props) => {
+const GoogleButton = ({ mode, onTwoFactor, onError, onBusyChange }: Props) => {
   const { googleSignIn } = useAuth()
   const navigate = useNavigate()
   const slotRef = useRef<HTMLDivElement>(null)
@@ -30,9 +28,9 @@ const GoogleButton = ({ mode, onTwoFactor, onError, onBusyChange, inviteCode }: 
   const [busy, setBusy] = useState(false)
 
   // Kept in a ref so re-renders don't make Google re-draw its button.
-  const latest = useRef({ onTwoFactor, onError, onBusyChange, inviteCode })
+  const latest = useRef({ onTwoFactor, onError, onBusyChange })
   useEffect(() => {
-    latest.current = { onTwoFactor, onError, onBusyChange, inviteCode }
+    latest.current = { onTwoFactor, onError, onBusyChange }
   })
 
   const handleCredential = useCallback(
@@ -41,7 +39,7 @@ const GoogleButton = ({ mode, onTwoFactor, onError, onBusyChange, inviteCode }: 
       latest.current.onBusyChange?.(true)
       latest.current.onError('')
       try {
-        const result = await googleSignIn(credential, true, latest.current.inviteCode)
+        const result = await googleSignIn(credential, true)
         if (result?.requiresTwoFactor) latest.current.onTwoFactor?.(result.pendingToken)
         else navigate('/', { replace: true })
       } catch (error) {

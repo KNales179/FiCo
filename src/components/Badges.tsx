@@ -1,10 +1,12 @@
-import { IconAward, IconShield, IconSparkles } from './icons'
+import { IconAward, IconCompass, IconShield, IconSparkles } from './icons'
 
 /** Fico badges a person can carry (more planned: VIP, VIP+, Business…). */
 const LOOK: Record<string, { label: string; icon: typeof IconAward; tone: string }> = {
   FICO_OWNER: { label: 'Fico Owner', icon: IconAward, tone: 'bg-gradient-to-r from-amber-400/25 to-brand/20 text-ink ring-1 ring-amber-400/50' },
   FICO_ADMIN: { label: 'Fico Admin', icon: IconShield, tone: 'bg-brand/15 text-brand ring-1 ring-brand/30' },
   BETA_TESTER: { label: 'Beta tester', icon: IconSparkles, tone: 'bg-success/12 text-success ring-1 ring-success/30' },
+  // Everyone who joined once sign-up opened to all (2.21.0).
+  OPEN_BETA: { label: 'Open beta', icon: IconCompass, tone: 'bg-[color-mix(in_srgb,var(--chart-1)_12%,transparent)] text-[var(--chart-1)] ring-1 ring-[color-mix(in_srgb,var(--chart-1)_35%,transparent)]' },
 }
 
 /** A row of small badge pills (renders nothing when there are none). */

@@ -48,7 +48,6 @@ const AdminAppeals = lazyPage(() => import('./pages/AdminAppeals'))
 const AdminAppeal = lazyPage(() => import('./pages/AdminAppeal'))
 const Admin = lazyPage(() => import('./pages/Admin'))
 const Welcome = lazyPage(() => import('./pages/Welcome'))
-const AdminInvites = lazyPage(() => import('./pages/AdminInvites'))
 const AdminLayout = lazyPage(() => import('./components/admin/AdminLayout'))
 const Feedback = lazyPage(() => import('./pages/Feedback'))
 const AdminFeedback = lazyPage(() => import('./pages/AdminFeedback'))
@@ -115,7 +114,6 @@ const App = () => {
                           {/* Admin: one bar of sections over every admin page. */}
                           <Route element={<AdminLayout />}>
                             <Route path="/admin" element={<Admin />} />
-                            <Route path="/admin/invites" element={<AdminInvites />} />
                             <Route path="/admin/feedback" element={<AdminFeedback />} />
                             <Route path="/admin/users/:userId" element={<AdminUser />} />
                             <Route path="/admin/appeals" element={<AdminAppeals />} />

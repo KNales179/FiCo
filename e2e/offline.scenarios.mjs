@@ -2,7 +2,6 @@
 // Each check prints ✓ / ✗; the run fails if any check fails.
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
-import { makeInviteCode } from './inviteCodes.mjs'
 
 // The app's current version — marked as already seen, so "What's new" stays out of the way.
 const APP_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
@@ -87,8 +86,7 @@ const rowTitles = (page) =>
 let MONGO_URI = ''
 const register = async (page, base) => {
   const u = 'e2e' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10)
-  // The invite link fills the code in.
-  await page.goto(base + 'register?code=' + (await makeInviteCode(MONGO_URI)))
+  await page.goto(base + 'register')
   await page.fill('#username', u)
   await page.fill('#email', `${u}@example.com`)
   await page.fill('#password', PASSWORD)

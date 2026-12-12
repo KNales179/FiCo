@@ -13,6 +13,8 @@ export const friendlyAuthError = (error: unknown, fallback: string): string => {
     return "Fico's server didn't answer in time. It naps when nobody's using it and takes up to a minute to wake up — please try again in a moment."
   }
   if (error instanceof ApiError) {
+    // Too many wrong passwords for this account: the server says how long.
+    if (error.code === 'LOGIN_LOCKED' && error.message) return error.message
     if (error.status === 429) {
       return 'Too many tries in a short time — wait a few minutes, then try again.'
     }

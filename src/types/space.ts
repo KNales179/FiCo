@@ -18,7 +18,7 @@ export interface SpaceMember {
   username: string | null
   displayName: string | null
   avatarUrl?: string | null
-  /** Fico badges (Fico Owner, Fico Admin, Beta tester…). */
+  /** Fico badges (Fico Owner, Fico Admin, Beta tester, Open beta…). */
   badges?: string[]
   role: MembershipRole
   joinedAt?: string

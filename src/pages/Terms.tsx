@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import BackLink from '../components/BackLink'
 
-const LAST_UPDATED = 'November 17, 2026'
+const LAST_UPDATED = 'December 12, 2026'
 
 const Terms = () => (
   <main className="mx-auto max-w-2xl px-4 py-10">
@@ -56,12 +56,12 @@ const Terms = () => (
           these terms on your own.
         </p>
         <p className="mt-2">
-          While Fico is in beta, creating an account needs a one-time invite
-          code from a Fico admin. A code works once and only for one hour
-          after it's made, can't be sold or traded, and an unused one can be
-          cancelled at any time. Accounts
-          created with a code get the Beta tester badge. Signing in to an
-          account you already have never needs a code.
+          Fico is in open beta: anyone can create an account, and accounts
+          created during the open beta get the Open beta badge. People who
+          joined during the earlier invite-only beta keep their Beta tester
+          badge. After several wrong passwords or two-step codes in a row,
+          Fico pauses sign-in to that account for a short while to stop
+          anyone guessing.
         </p>
         <p className="mt-2">
           Two-step sign-in (2FA) is optional and available to every
@@ -196,7 +196,7 @@ const Terms = () => (
         <h2 className="section-title">10. Badges</h2>
         <p className="mt-2">
           Fico may show badges on a profile, such as Fico Owner, Fico Admin,
-          or Beta tester. Badges are given at Fico's discretion as a thank
+          Beta tester or Open beta. Badges are given at Fico's discretion as a thank
           you or to show someone's role in running Fico. They have no cash
           value, can't be bought, sold, or transferred, and may be changed
           or removed at any time. A badge on its own doesn't give its holder

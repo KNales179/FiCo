@@ -98,15 +98,7 @@ const FAQ: Array<{ q: string; a: ReactNode }> = [
   },
   {
     q: 'How do I get an account?',
-    a: (
-      <>
-        Fico is invite-only during the beta. Ask the person who invited you for a code, or email{' '}
-        <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Fico beta tester code')}`} className="font-medium text-brand underline">
-          {CONTACT_EMAIL}
-        </a>{' '}
-        to ask for a beta tester code.
-      </>
-    ),
+    a: 'Tap Sign up and create one with your email, or continue with Google. Fico is in open beta, so anyone can join, and everyone who joins now gets the Open beta badge.',
   },
   {
     q: 'Which currencies does it support?',
@@ -364,7 +356,7 @@ const Landing = () => {
               {!isAuthenticated && (
                 <li className="sm:hidden">
                   <Link to="/register" className="block rounded-lg px-2 py-3 text-base font-semibold text-brand hover:bg-brand/10">
-                    Sign up with an invite code
+                    Sign up free
                   </Link>
                 </li>
               )}
@@ -379,7 +371,7 @@ const Landing = () => {
           <div className="text-center sm:text-left">
             <p className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
               <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-              Now in beta · invite-only
+              Now in open beta
             </p>
             <p className="mt-5 text-sm font-semibold uppercase tracking-[0.18em] text-muted">Fico · Your Financial Companion</p>
             <h1 className="mt-3 text-4xl font-extrabold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">

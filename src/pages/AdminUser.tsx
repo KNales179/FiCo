@@ -450,7 +450,8 @@ const AdminUser = () => {
               {(
                 [
                   ['FICO_OWNER', 'Fico Owner', 'There’s only one — it can’t be given to anyone else.'],
-                  ['BETA_TESTER', 'Beta tester', 'For people helping test Fico.'],
+                  ['BETA_TESTER', 'Beta tester', 'Joined during the invite-only beta.'],
+                  ['OPEN_BETA', 'Open beta', 'Joined once sign-up opened to everyone. Given automatically.'],
                 ] as const
               ).map(([badge, label, hint]) => {
                 const has = profile.badges.includes(badge)

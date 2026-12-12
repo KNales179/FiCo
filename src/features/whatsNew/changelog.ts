@@ -33,6 +33,28 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.21.0',
+    date: '2026-12-12',
+    title: 'Open to everyone, and safer',
+    highlights: [
+      {
+        icon: 'users',
+        title: 'Anyone can join now',
+        body: 'You don’t need an invite code to sign up any more. Everyone who joins during the open beta gets the new Open beta badge. If you joined with a code, you keep your Beta tester badge.',
+      },
+      {
+        icon: 'key',
+        title: 'Harder to break into',
+        body: 'After 5 wrong passwords or codes in a row, Fico pauses sign-in to that account for 15 minutes and tells you, so nobody can keep guessing. Requests from other websites are blocked too.',
+      },
+      {
+        icon: 'heart',
+        title: 'Private stays private',
+        body: 'Receipts on your Private records are now hidden from everyone else in the Finance, and other members can’t change or delete your Private records.',
+      },
+    ],
+  },
+  {
     version: '2.20.3',
     date: '2026-12-07',
     title: 'A livelier front page',

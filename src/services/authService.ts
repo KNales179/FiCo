@@ -15,7 +15,6 @@ export const register = (
   password: string,
   termsAccepted: boolean,
   deviceId?: string,
-  inviteCode?: string,
 ) => {
   return api<AuthResponse>('/auth/register', {
     method: 'POST',
@@ -25,7 +24,6 @@ export const register = (
       email,
       password,
       termsAccepted,
-      inviteCode,
       deviceId,
     },
   })
@@ -48,11 +46,11 @@ export const login = (
 }
 
 /** Sign in (or create an account) with Google's ID token. */
-export const googleAuth = (credential: string, termsAccepted: boolean, deviceId?: string, inviteCode?: string) =>
+export const googleAuth = (credential: string, termsAccepted: boolean, deviceId?: string) =>
   api<AuthResponse | TwoFactorRequired>('/auth/google', {
     method: 'POST',
     timeoutMs: COLD_START_TIMEOUT_MS,
-    body: { credential, termsAccepted, inviteCode: inviteCode?.trim() || undefined, deviceId },
+    body: { credential, termsAccepted, deviceId },
   })
 
 /** Second step of login for an account with 2FA on — a 6-digit code or a backup code. */

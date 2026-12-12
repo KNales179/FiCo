@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import BackLink from '../components/BackLink'
 
-const LAST_UPDATED = 'November 17, 2026'
+const LAST_UPDATED = 'December 12, 2026'
 
 const Privacy = () => (
   <main className="mx-auto max-w-2xl px-4 py-10">
@@ -10,10 +10,10 @@ const Privacy = () => (
     <h1 className="page-title mt-4 text-2xl">Privacy Policy</h1>
     <p className="mt-1 text-sm text-muted">Last updated {LAST_UPDATED}</p>
     <p className="mt-4 text-sm leading-relaxed text-muted">
-      Fico is built and run by an individual developer, not a registered company, and is in an invite-only beta: anyone can visit the website and try the demo, but creating an account needs an invite code. This policy explains, as
+      Fico is built and run by an individual developer, not a registered company, and is in open beta: anyone can visit the website, try the demo, or create an account. This policy explains, as
       plainly as possible, what Fico actually does with your data. It
       isn't a substitute for legal advice; if Fico's audience or purpose
-      ever grows beyond private invited use, this should get a proper
+      ever grows beyond a small beta, this should get a proper
       legal review for wherever it's actually used.
     </p>
 
@@ -84,9 +84,10 @@ const Privacy = () => (
             automatically.
           </li>
           <li>
-            <strong>Invite code</strong>: which one-time invite code was
-            used to create your account and when, so Fico admins can see
-            which codes have been used and by which account.
+            <strong>Sign-in protection</strong>: how many wrong passwords or
+            two-step codes were entered for your account in a row, and until
+            when sign-in is paused after too many, so nobody can keep
+            guessing. It resets when you sign in.
           </li>
           <li>
             <strong>Basic technical logs</strong>: request metadata (route,
